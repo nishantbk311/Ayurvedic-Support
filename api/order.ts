@@ -33,6 +33,7 @@ export default async function handler(
     const response = await fetch(scriptUrl, {
       method: 'POST',
       body: new URLSearchParams({
+        timeStamp: String(new Date().toLocaleString()),
         fullName: String(fullName),
         phoneNumber: String(phoneNumber),
         fullAddress: String(fullAddress),
