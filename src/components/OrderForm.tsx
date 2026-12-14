@@ -647,6 +647,7 @@ export const OrderForm: React.FC<OrderFormProps> = ({ currentLang }) => {
                             type="tel"
                             id="phoneNumber"
                             maxLength={10}
+                            minLength={10}
                             inputMode="numeric"
                             name="phoneNumber"
                             value={formData.phoneNumber}
