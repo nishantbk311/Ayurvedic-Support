@@ -1,13 +1,10 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { VercelRequest, VercelResponse } from "@vercel/node";
 
-export default async function handler(
-  req: VercelRequest,
-  res: VercelResponse
-) {
-  if (req.method !== 'POST') {
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (req.method !== "POST") {
     return res.status(405).json({
       success: false,
-      message: 'Method not allowed',
+      message: "Method not allowed",
     });
   }
 
@@ -17,23 +14,22 @@ export default async function handler(
   if (!scriptUrl || !secret) {
     return res.status(500).json({
       success: false,
-      message: 'Server configuration error',
+      message: "Server configuration error",
     });
   }
 
   try {
-    const {
-      fullName,
-      phoneNumber,
-      fullAddress,
-      quantity,
-      totalPrice,
-    } = req.body;
+    const { fullName, phoneNumber, fullAddress, quantity, totalPrice } =
+      req.body;
 
     const response = await fetch(scriptUrl, {
-      method: 'POST',
+      method: "POST",
       body: new URLSearchParams({
-        timeStamp: String(new Date().toLocaleString()),
+        timeStamp: String(
+          new Date().toLocaleString("en-US", {
+            timeZone: "Asia/Kathmandu",
+          }),
+        ),
         fullName: String(fullName),
         phoneNumber: String(phoneNumber),
         fullAddress: String(fullAddress),
@@ -49,11 +45,11 @@ export default async function handler(
 
     return res.status(response.status).json(result);
   } catch (error) {
-    console.error('Order API error:', error);
+    console.error("Order API error:", error);
 
     return res.status(500).json({
       success: false,
-      message: 'Failed to submit order',
+      message: "Failed to submit order",
     });
   }
 }
