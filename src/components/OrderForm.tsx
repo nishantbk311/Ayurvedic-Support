@@ -79,9 +79,9 @@ export const OrderForm: React.FC<OrderFormProps> = ({ currentLang }) => {
     // For custom quantities > 2
     const unitPrice = 1750;
 
-    const originalPrice = qty * 2000;
+    const originalPrice = qty * unitPrice;
 
-    const price = qty * unitPrice;
+    const price = qty * 1600;
 
     const savings = originalPrice - price;
     return { qty, price, originalPrice, savings };
