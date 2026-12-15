@@ -1,11 +1,10 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { Globe, Menu, ShoppingCart, X } from "lucide-react";
-import React, { useEffect, useState } from "react";
-import logo from '../assets/images/logo.png';
+import React, { useEffect, useRef, useState } from "react";
+import logo from "../assets/images/logo.png";
 import { translations } from "../data/translations";
 import { Language } from "../types";
 import { scrollToOrder } from "../utils/scroll";
-
 
 interface NavbarProps {
   currentLang: Language;
@@ -18,7 +17,16 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
   const t = translations[currentLang].nav;
+
+  const navLinks = [
+    { id: "benefits", label: t.benefits },
+    { id: "ingredients", label: t.ingredients },
+    { id: "how-to-use", label: t.howToUse },
+    { id: "reviews", label: t.reviews },
+    { id: "faq", label: t.faq },
+  ];
 
   useEffect(() => {
     const handleScroll = () => {
@@ -28,17 +36,34 @@ export const Navbar: React.FC<NavbarProps> = ({
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
- 
-  const scrollToSection = (id: string) => {
-    setMobileMenuOpen(false);
-    if (id === 'order-form') {
+  // Close the drawer if the screen grows past the lg breakpoint
+  useEffect(() => {
+    const onResize = () => {
+      if (window.innerWidth >= 1024) setMobileMenuOpen(false);
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  // Scrolls to a section, accounting for the sticky header height.
+  // The mobile drawer is absolutely positioned, so it is NOT part of
+  // headerRef's height and closing it never shifts the page layout.
+  const doScroll = (id: string) => {
+    if (id === "order-form") {
       scrollToOrder();
       return;
     }
-    const element = document.getElementById(id);
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth' });
-    }
+    const el = document.getElementById(id);
+    if (!el) return;
+    const offset = headerRef.current?.offsetHeight ?? 0;
+    const top = el.getBoundingClientRect().top + window.scrollY - offset - 8;
+    window.scrollTo({ top, behavior: "smooth" });
+  };
+
+  // Close the drawer and scroll at the same time
+  const scrollToSection = (id: string) => {
+    setMobileMenuOpen(false);
+    doScroll(id);
   };
 
   const toggleLanguage = () => {
@@ -47,6 +72,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <motion.header
+      ref={headerRef}
       initial={{ y: -25, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={{ duration: 0.5, ease: "easeOut" as const }}
@@ -63,6 +89,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             href="#hero"
             onClick={(e) => {
               e.preventDefault();
+              setMobileMenuOpen(false);
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
             whileHover={{ scale: 1.02 }}
@@ -73,20 +100,14 @@ export const Navbar: React.FC<NavbarProps> = ({
             <img
               src={logo}
               alt="Ayurvedic Support"
-                onContextMenu={(e) => e.preventDefault()}
+              onContextMenu={(e) => e.preventDefault()}
               className="h-9 sm:h-12 w-auto object-contain"
             />
           </motion.a>
 
           {/* Desktop Navigation Links */}
           <nav className="hidden lg:flex items-center gap-7 text-xs sm:text-[13.5px] font-semibold text-[#e2d7cc]">
-            {[
-              { id: "benefits", label: t.benefits },
-              { id: "ingredients", label: t.ingredients },
-              { id: "how-to-use", label: t.howToUse },
-              { id: "reviews", label: t.reviews },
-              { id: "faq", label: t.faq },
-            ].map((link) => (
+            {navLinks.map((link) => (
               <motion.button
                 key={link.id}
                 onClick={() => scrollToSection(link.id)}
@@ -135,9 +156,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* Mobile Menu Hamburger */}
             <motion.button
               whileTap={{ scale: 0.9 }}
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              onClick={() => setMobileMenuOpen((open) => !open)}
               className="lg:hidden p-2 rounded-lg text-[#d8cec4] hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
               aria-label="Toggle mobile menu"
+              aria-expanded={mobileMenuOpen}
             >
               {mobileMenuOpen ? (
                 <X className="w-6 h-6" />
@@ -147,24 +169,24 @@ export const Navbar: React.FC<NavbarProps> = ({
             </motion.button>
           </div>
         </div>
+      </div>
 
-        {/* Mobile Navigation Drawer */}
-        <AnimatePresence>
-          {mobileMenuOpen && (
-            <motion.div
-              initial={{ opacity: 0, height: 0, y: -10 }}
-              animate={{ opacity: 1, height: "auto", y: 0 }}
-              exit={{ opacity: 0, height: 0, y: -10 }}
-              transition={{ duration: 0.25, ease: "easeOut" as const }}
-              className="lg:hidden mt-3 pt-3 pb-4 border-t border-[#3d332a] bg-[#221d19] space-y-1 overflow-hidden"
-            >
-              {[
-                { id: "benefits", label: t.benefits },
-                { id: "ingredients", label: t.ingredients },
-                { id: "how-to-use", label: t.howToUse },
-                { id: "reviews", label: t.reviews },
-                { id: "faq", label: t.faq },
-              ].map((link) => (
+      {/* Mobile Navigation Drawer
+          Absolutely positioned under the header so it overlays the page
+          instead of pushing content. Opening/closing never changes layout,
+          so the scroll can start at the same moment the drawer closes. */}
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <motion.div
+            key="mobile-drawer"
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.2, ease: "easeOut" as const }}
+            className="lg:hidden absolute left-0 right-0 top-full bg-[#221d19] border-b border-[#3d332a] shadow-xl shadow-black/30"
+          >
+            <div className="max-w-[85rem] mx-auto px-4 sm:px-6 pt-3 pb-4 space-y-1">
+              {navLinks.map((link) => (
                 <button
                   key={link.id}
                   onClick={() => scrollToSection(link.id)}
@@ -183,10 +205,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <span>{t.orderNow}</span>
                 </motion.button>
               </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.header>
   );
 };

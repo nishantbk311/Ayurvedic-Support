@@ -93,7 +93,7 @@ export default function App() {
           >
             <motion.a
               whileTap={{ scale: 0.95 }}
-              href="tel:+9779800000000"
+              href="tel:+9779820742369"
               className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg border border-[#35571b]/20 bg-white text-xs font-semibold text-[#1b2615] shrink-0"
               aria-label="Direct Phone Consultation"
             >
